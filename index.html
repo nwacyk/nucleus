@@ -158,11 +158,11 @@ button{font:inherit;cursor:pointer;color:inherit}
     <div class="big" id="endScore">0</div>
     <p id="endSub"></p>
     <p class="found" id="endBest"></p>
-    <div id="endTopWrap" hidden><p style="margin-bottom:6px">Your top 3</p><ol class="t3" id="endTop"></ol></div>
     <p style="margin-bottom:4px">Big ones you missed</p>
     <div class="missed" id="missed"></div>
     <button class="btn" id="again">Play again</button>
     <button type="button" class="btn alt" id="retry">Try again with a different bonus letter</button>
+    <div id="endTopWrap" hidden style="margin-top:22px"><p style="margin-bottom:6px">Your top 3</p><ol class="t3" id="endTop"></ol></div>
     <button type="button" class="ghost" id="toHome">Home</button>
   </div>
 </div>
@@ -215,7 +215,7 @@ button{font:inherit;cursor:pointer;color:inherit}
 .home .hm{position:absolute;top:16px;left:16px;z-index:2}
 .hfoot{position:absolute;left:0;right:0;bottom:max(28px,7vh);margin:0;text-align:center;color:var(--mute);font-size:13px}
 .btn.alt{background:none;color:var(--ink);border:1px solid var(--line);margin-top:10px}
-.t3{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:6px;text-align:left}
+.t3{list-style:none;margin:0 0 4px;padding:0;display:grid;gap:6px;text-align:left}
 .t3 li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:var(--field)}
 .t3 li.me{border-color:var(--bonus);box-shadow:0 0 0 1px var(--bonus)}
 .t3 .rk{color:var(--mute);font-weight:700}.t3 .w{font-weight:600;overflow-wrap:anywhere}.t3 .w i{font-style:normal;color:var(--bonus)}
