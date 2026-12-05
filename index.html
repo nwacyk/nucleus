@@ -262,15 +262,15 @@ button{font:inherit;cursor:pointer;color:inherit}
 {
 const STARTS="painters trampoline monastery strangely education triangles carnation sandpiper discovery chocolate dinosaurs lemonade mountains porcelain sunflower adventure blueprint calendars hospitals tolerance treasurer gardening orchestra marathons paintbrush champions moonlight wonderful snowflake sweetheart elephants playground lighthouse watermelon interstellar spaghetti ordinance alienated relations generation operation magnetic partisan reactions personal undertake strategic dangerous scrambled festival marigold question".split(" ");
 const MULT={},TIER={};for(const[m,ls,t]of[[1,"aeiouslr",1],[1.5,"dgnt",2],[2,"bcmp",2],[2.5,"fhkwy",2],[3,"v",3],[7,"xz",4],[10,"j",4],[12,"q",4]])for(const c of ls){MULT[c]=m;TIER[c]=t}
-const PALS=[["ember","Ember","#1b1512","#c8622a"],["ocean","Ocean","#0c1a24","#3cc8b8"],["plum","Plum","#1a1220","#de6fa8"],["moss","Moss","#121a14","#cdb648"],["xmas","Christmas","#0d2117","#b3262d"],["ink","Ink","#000000","#e9e7e1"]];
+const PALS=[["ocean","Default","#0c1a24","#3cc8b8"],["ember","Ember","#1b1512","#c8622a"],["plum","Plum","#1a1220","#de6fa8"],["moss","Moss","#121a14","#cdb648"],["xmas","Christmas","#0d2117","#b3262d"],["ink","Ink","#000000","#e9e7e1"]];
 const lenPts=n=>n<=3?1:n===4?2:n===5?4:n===6?6:n===7?9:n===8?12:12+4*(n-8);
 const $=id=>document.getElementById(id);
 const layer=$("layer"),stage=$("stage"),typed=$("word"),note=$("note"),form=$("form"),tilesEl=$("tiles"),root=document.documentElement;
 
 /* settings */
-const DEF={pal:"ember",mode:"system",anim:true};
+const DEF={pal:"ocean",mode:"system",anim:true};
 let S={...DEF};try{const o=JSON.parse(localStorage.getItem("nucleus-settings")||"{}");for(const k in DEF)if(k in o)S[k]=o[k]}catch(e){}
-if(S.pal==="slate")S.pal="ember";
+if(S.pal==="slate")S.pal="ocean";
 const saveS=()=>{try{localStorage.setItem("nucleus-settings",JSON.stringify(S))}catch(e){}};
 function applyS(){
   root.dataset.pal=S.pal;
