@@ -1,2 +1,33 @@
-# nucleus
-nucleus Word Game
+# Nucleus
+
+A 60-second word game. You get one long starting word and pick a bonus letter that isn't in it, then build as many words as you can from its letters. Each letter can be used only as many times as it appears, plus the bonus letter once.
+
+**Play:** open `index.html` in a browser, or visit the GitHub Pages site for this repo.
+
+## Scoring
+
+Words of 3 or more letters score by length: 3 = 1, 4 = 2, 5 = 4, 6 = 6, 7 = 9, 8 = 12, then 4 more for each extra letter.
+
+Words that use the bonus letter are multiplied (half points round up):
+
+| Bonus letter | Multiplier |
+|---|---|
+| A E I O U S L R | ×1 |
+| D G N T | ×1.5 |
+| B C M P | ×2 |
+| F H K W Y | ×2.5 |
+| V | ×3 |
+| X Z | ×7 |
+| J | ×10 |
+| Q | ×12 |
+
+Rare letters carry big multipliers because few words use them, so picking one is a gamble.
+
+## Streaks
+
+Add words quickly and the background warms up, your words orbit the nucleus faster and their trails grow longer. Pause and it cools back down. Animations can be turned off in the menu.
+
+## Files
+
+- `index.html`: the whole game (HTML, CSS and JavaScript in one file)
+- `words.txt`: the word list used to check words, one per line (about 111,000 words, built from the Hunspell en_US dictionary)
