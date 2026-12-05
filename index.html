@@ -11,7 +11,7 @@
    with the words you build orbiting it like loose particles. PICTURE: the live nucleus.
    COLOUR and TYPE: one solid ground with a soft overhead light, swapped by theme; amber owns the bonus letter; Sora.
    LAYOUT: one column — menu, timer and score, nucleus, letter tiles, entry row. */
-:root{color-scheme:light dark;--bg:light-dark(#e9e7e1,#11171c);--hot:light-dark(#f3c6ae,#4b1f1a);--ink:light-dark(#1b2026,#eef1f2);--mute:light-dark(#6a7078,#8e98a0);--glow:light-dark(rgba(255,255,255,.9),rgba(120,170,190,.16));--field:light-dark(#f7f6f2,#1a2229);--line:light-dark(#d3d0c8,#2a343c);--bonus:light-dark(#c47d00,#f5b94a);--bad:#e8664a;--heat:0;--part:light-dark(#c8643f,#e8835f)}
+:root{color-scheme:light dark;--bg:light-dark(#eee6da,#1b1512);--hot:light-dark(#f4bd94,#6b2a10);--ink:light-dark(#1b2026,#eef1f2);--mute:light-dark(#6a7078,#8e98a0);--glow:light-dark(rgba(255,250,240,.9),rgba(255,170,110,.15));--field:light-dark(#f8f2ea,#251d18);--line:light-dark(#dccfbf,#3a2e26);--bonus:light-dark(#c47d00,#f5b94a);--bad:#e8664a;--heat:0;--part:light-dark(#c8622a,#f39a55)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 :root[data-mode=light]{color-scheme:light}:root[data-mode=dark]{color-scheme:dark}
 :root[data-pal=ocean]{--part:light-dark(#178f86,#3cc8b8);--bg:light-dark(#dde8ed,#0c1a24);--hot:light-dark(#b8e2dc,#0f4244);--field:light-dark(#f3f8fa,#13242f);--line:light-dark(#c3d3da,#22394a);--glow:light-dark(rgba(255,255,255,.9),rgba(110,190,220,.18))}
@@ -216,9 +216,9 @@ button{font:inherit;cursor:pointer;color:inherit}
 .seg{display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--field);border:1px solid var(--line)}
 .seg button{flex:1;min-height:40px;border:0;border-radius:10px;background:none;font-size:14px;font-weight:600;color:var(--mute)}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.swatches{display:flex;flex-wrap:wrap;gap:6px}
-.sw{width:47px;display:grid;justify-items:center;gap:4px;border:0;background:none;padding:0;font-size:12px;color:var(--mute)}
-.sw i{width:38px;height:38px;border-radius:50%;border:2px solid var(--line);background:linear-gradient(135deg,var(--a) 50%,var(--b) 50%)}
+.swatches{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 8px}
+.sw{display:grid;min-height:64px;justify-items:center;gap:4px;border:0;background:none;padding:0;font-size:12px;color:var(--mute)}
+.sw i{width:42px;height:42px;border-radius:50%;border:2px solid var(--line);background:linear-gradient(135deg,var(--a) 50%,var(--b) 50%)}
 .sw[aria-pressed=true]{color:var(--ink);font-weight:600}.sw[aria-pressed=true] i{border-color:var(--ink);box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--ink)}
 .msets{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
 .howto{font-size:15px;color:var(--mute)}.howto p{margin:0 0 12px}.howto b{color:var(--ink)}
@@ -262,14 +262,15 @@ button{font:inherit;cursor:pointer;color:inherit}
 {
 const STARTS="painters trampoline monastery strangely education triangles carnation sandpiper discovery chocolate dinosaurs lemonade mountains porcelain sunflower adventure blueprint calendars hospitals tolerance treasurer gardening orchestra marathons paintbrush champions moonlight wonderful snowflake sweetheart elephants playground lighthouse watermelon interstellar spaghetti ordinance alienated relations generation operation magnetic partisan reactions personal undertake strategic dangerous scrambled festival marigold question".split(" ");
 const MULT={},TIER={};for(const[m,ls,t]of[[1,"aeiouslr",1],[1.5,"dgnt",2],[2,"bcmp",2],[2.5,"fhkwy",2],[3,"v",3],[7,"xz",4],[10,"j",4],[12,"q",4]])for(const c of ls){MULT[c]=m;TIER[c]=t}
-const PALS=[["slate","Slate","#11171c","#4b1f1a"],["ocean","Ocean","#0c1a24","#0f4244"],["plum","Plum","#1a1220","#4d1536"],["moss","Moss","#121a14","#3b3611"],["xmas","Christmas","#0d2117","#b3262d"],["ink","Ink","#000000","#e9e7e1"]];
+const PALS=[["ember","Ember","#1b1512","#c8622a"],["ocean","Ocean","#0c1a24","#3cc8b8"],["plum","Plum","#1a1220","#de6fa8"],["moss","Moss","#121a14","#cdb648"],["xmas","Christmas","#0d2117","#b3262d"],["ink","Ink","#000000","#e9e7e1"]];
 const lenPts=n=>n<=3?1:n===4?2:n===5?4:n===6?6:n===7?9:n===8?12:12+4*(n-8);
 const $=id=>document.getElementById(id);
 const layer=$("layer"),stage=$("stage"),typed=$("word"),note=$("note"),form=$("form"),tilesEl=$("tiles"),root=document.documentElement;
 
 /* settings */
-const DEF={pal:"slate",mode:"system",anim:true};
+const DEF={pal:"ember",mode:"system",anim:true};
 let S={...DEF};try{const o=JSON.parse(localStorage.getItem("nucleus-settings")||"{}");for(const k in DEF)if(k in o)S[k]=o[k]}catch(e){}
+if(S.pal==="slate")S.pal="ember";
 const saveS=()=>{try{localStorage.setItem("nucleus-settings",JSON.stringify(S))}catch(e){}};
 function applyS(){
   root.dataset.pal=S.pal;
