@@ -157,9 +157,10 @@ button{font:inherit;cursor:pointer;color:inherit}
     <h2 id="endWord"></h2>
     <div class="big" id="endScore">0</div>
     <p id="endSub"></p>
+    <p class="found" id="endBest"></p>
+    <div id="endTopWrap" hidden><p style="margin-bottom:6px">Your top 3</p><ol class="t3" id="endTop"></ol></div>
     <p style="margin-bottom:4px">Big ones you missed</p>
     <div class="missed" id="missed"></div>
-    <p class="found" id="endBest"></p>
     <button class="btn" id="again">Play again</button>
     <button type="button" class="btn alt" id="retry">Try again with a different bonus letter</button>
     <button type="button" class="ghost" id="toHome">Home</button>
@@ -214,7 +215,14 @@ button{font:inherit;cursor:pointer;color:inherit}
 .home .hm{position:absolute;top:16px;left:16px;z-index:2}
 .hfoot{position:absolute;left:0;right:0;bottom:max(28px,7vh);margin:0;text-align:center;color:var(--mute);font-size:13px}
 .btn.alt{background:none;color:var(--ink);border:1px solid var(--line);margin-top:10px}
-.found{color:var(--bonus);font-weight:600}
+.t3{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:6px;text-align:left}
+.t3 li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:var(--field)}
+.t3 li.me{border-color:var(--bonus);box-shadow:0 0 0 1px var(--bonus)}
+.t3 .rk{color:var(--mute);font-weight:700}.t3 .w{font-weight:600;overflow-wrap:anywhere}.t3 .w i{font-style:normal;color:var(--bonus)}
+.t3 em{font-style:normal;font-size:12px;font-weight:600;color:var(--bonus);margin-left:4px;white-space:nowrap}
+.t3 .s{font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}
+.card .found{color:var(--bonus);font-weight:600;margin-top:-6px}
+.card .found:empty{display:none}
 .ghost{background:none;border:0;color:var(--mute);margin-top:8px;min-height:44px;font-size:14px;font-weight:600;width:100%}
 .scrim{position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .25s}
 .scrim.on{opacity:1;pointer-events:auto}
@@ -319,7 +327,7 @@ const showBest=()=>{$("best").textContent=best?`Best score: ${best}`:""};showBes
 function saveTop(r){TOP.push(r);TOP.sort((a,b)=>b.score-a.score||a.t-b.t);TOP=TOP.slice(0,10);try{localStorage.setItem("nucleus-top",JSON.stringify(TOP))}catch(e){}}
 function renderTop(){
   const fmt=t=>{try{return new Date(t).toLocaleDateString(undefined,{month:"short",day:"numeric"})}catch(e){return""}};
-  $("topList").innerHTML=TOP.map(r=>`<li><span class="w">${esc(r.start)} <i>+ ${esc(r.bonus)} ×${esc(r.mult)}</i></span><span class="s">${esc(r.score)}</span><span class="d">${r.word?`Best word <b>${esc(r.word)}</b> · ${esc(r.wpts)}`:"No words"}${r.t?` · ${esc(fmt(r.t))}`:""}</span></li>`).join("");
+  $("topList").innerHTML=TOP.map(r=>`<li><span class="w">${esc(r.start)} <i>+ ${esc(r.bonus)} ×${esc(r.mult)}</i></span><span class="s">${esc(r.score)}</span><span class="d">${r.word?`Best word <b>${esc(r.word)}</b> · ${esc(r.wpts)}`:"No words"}${r.n?` · ${esc(r.n)} word${r.n===1?"":"s"}`:""}${r.t?` · ${esc(fmt(r.t))}`:""}</span></li>`).join("");
   $("topEmpty").hidden=TOP.length>0;
 }
 let armReset=false;
@@ -520,7 +528,10 @@ function begin(){
 function end(){
   running=false;typed.classList.add("off");$("add").disabled=true;$("reset").disabled=true;cur=[];renderTiles();
   if(score>best){best=score;try{localStorage.setItem("nucleus-letters-best",best)}catch(e){};showBest()}
-  if(score>0)saveTop({score,start,bonus,mult,word:bestW?bestW.w:"",wpts:bestW?bestW.p:0,t:Date.now()});
+  const rec={score,start,bonus,mult,word:bestW?bestW.w:"",wpts:bestW?bestW.p:0,n:used.size,t:Date.now()};
+  if(score>0)saveTop(rec);
+  const t3=TOP.slice(0,3);$("endTopWrap").hidden=!t3.length;
+  $("endTop").innerHTML=t3.map((r,i)=>`<li class="${r===rec?"me":""}"><span class="rk">${i+1}</span><span class="w">${esc(r.start)} <i>+ ${esc(r.bonus)}</i>${r===rec?" <em>this round</em>":""}</span><span class="s">${esc(r.score)}</span></li>`).join("");
   const all=POSS;
   $("endBest").textContent=gotMax?"You found the best possible word!":bestW?`Your best word: ${bestW.w} (${bestW.p})`:"";
   $("endWord").textContent=`${start} + ${bonus}`;$("endScore").textContent=score;
