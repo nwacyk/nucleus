@@ -72,6 +72,12 @@ button{font:inherit;cursor:pointer;color:inherit}
 .core .b i{font-style:normal;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#f5b94a;color:#1b2026;font-weight:700;font-size:14px}
 .wd{position:absolute;left:0;top:0;white-space:nowrap;font-weight:600;line-height:1;will-change:transform;animation:in .4s ease-out;padding:2px 4px}
 .wd.bon{color:var(--bonus)}
+.wd.top{color:var(--bonus);text-shadow:0 0 14px color-mix(in srgb,var(--bonus) 70%,transparent)}
+.boom{position:absolute;left:50%;top:10%;z-index:3;translate:-50% 0;white-space:nowrap;pointer-events:none;font-weight:700;font-size:21px;color:var(--bonus);
+  text-shadow:0 2px 14px color-mix(in srgb,var(--bonus) 55%,transparent);animation:boom 2.4s ease-out forwards}
+@keyframes boom{0%{opacity:0;scale:.5}14%{opacity:1;scale:1.15}24%{scale:1}78%{opacity:1}100%{opacity:0;translate:-50% -18px}}
+.core.flash{animation:flash 1.3s ease-out}
+@keyframes flash{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--bonus) 90%,transparent),0 0 70px 8px var(--glow)}100%{box-shadow:0 0 0 70px color-mix(in srgb,var(--bonus) 0%,transparent),0 0 70px 8px var(--glow)}}
 .wd sup{font-size:.55em;margin-left:2px;opacity:.85}
 @keyframes in{from{opacity:0;filter:blur(6px)}to{opacity:1;filter:none}}
 </style>
@@ -125,6 +131,7 @@ button{font:inherit;cursor:pointer;color:inherit}
 .key small{font-size:10px;letter-spacing:-.02em;color:var(--mute);font-weight:600}
 .key[data-m="2"] small{color:var(--ink)}.key[data-m="3"] small{color:var(--bonus)}.key[data-m="4"] small{color:var(--bad)}
 .key:disabled{opacity:.2;cursor:default}
+.key.was{opacity:.45;border-style:dashed}
 .key.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.key.on small{color:var(--bg)}
 .back{position:fixed;top:16px;left:16px;z-index:1}
 .tiers{font-size:13px;color:var(--mute);margin:-6px 0 16px}
@@ -152,7 +159,9 @@ button{font:inherit;cursor:pointer;color:inherit}
     <p id="endSub"></p>
     <p style="margin-bottom:4px">Big ones you missed</p>
     <div class="missed" id="missed"></div>
+    <p class="found" id="endBest"></p>
     <button class="btn" id="again">Play again</button>
+    <button type="button" class="btn alt" id="retry">Try again with a different bonus letter</button>
     <button type="button" class="ghost" id="toHome">Home</button>
   </div>
 </div>
@@ -204,6 +213,8 @@ button{font:inherit;cursor:pointer;color:inherit}
 @keyframes rise{from{scale:.97}}
 .home .hm{position:absolute;top:16px;left:16px;z-index:2}
 .hfoot{position:absolute;left:0;right:0;bottom:max(28px,7vh);margin:0;text-align:center;color:var(--mute);font-size:13px}
+.btn.alt{background:none;color:var(--ink);border:1px solid var(--line);margin-top:10px}
+.found{color:var(--bonus);font-weight:600}
 .ghost{background:none;border:0;color:var(--mute);margin-top:8px;min-height:44px;font-size:14px;font-weight:600;width:100%}
 .scrim{position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .25s}
 .scrim.on{opacity:1;pointer-events:auto}
@@ -226,6 +237,13 @@ button{font:inherit;cursor:pointer;color:inherit}
 .sw i{width:42px;height:42px;border-radius:50%;border:2px solid var(--line);background:linear-gradient(135deg,var(--a) 50%,var(--b) 50%)}
 .sw[aria-pressed=true]{color:var(--ink);font-weight:600}.sw[aria-pressed=true] i{border-color:var(--ink);box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--ink)}
 .msets{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+.tops{list-style:none;margin:0;padding:0;display:grid;gap:8px;counter-reset:t}
+.tops li{counter-increment:t;display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:10px 14px;border-radius:14px;border:1px solid var(--line);background:var(--field)}
+.tops li::before{content:counter(t);grid-row:span 2;color:var(--mute);font-weight:700;font-size:15px}
+.tops .w{font-weight:600;overflow-wrap:anywhere}.tops .w i{font-style:normal;color:var(--bonus)}
+.tops .s{grid-row:span 2;font-weight:700;font-size:22px;font-variant-numeric:tabular-nums}
+.tops .d{font-size:13px;color:var(--mute)}.tops .d b{color:var(--ink);font-weight:600}
+.empty{color:var(--mute);font-size:15px}
 .howto{font-size:15px;color:var(--mute)}.howto p{margin:0 0 12px}.howto b{color:var(--ink)}
 .danger{width:100%;min-height:48px;border-radius:14px;border:1px solid var(--bad);background:none;color:var(--bad);font-weight:600}
 </style>
@@ -245,14 +263,20 @@ button{font:inherit;cursor:pointer;color:inherit}
       <li><button type="button" id="mResume">Resume <small id="mResumeSub"></small></button></li>
       <li><button type="button" id="mNew">New word</button></li>
       <li><button type="button" id="mHome">Home</button></li>
+      <li><button type="button" id="mTop" data-view="vTop">Top scores</button></li>
       <li><button type="button" data-view="vHow">How to play</button></li>
     </ul>
     <div class="msets">
     <div class="set"><h4>Theme</h4><div class="swatches" id="sPal"></div></div>
     <div class="set"><h4>Appearance</h4><div class="seg" data-key="mode"><button data-v="system">System</button><button data-v="light">Light</button><button data-v="dark">Dark</button></div></div>
     <div class="set"><h4>Animations</h4><div class="seg" data-key="anim" data-bool><button data-v="true">On</button><button data-v="false">Off</button></div><p>Off turns off the streak colour shift, the orbiting words and their trails completely.</p></div>
-    <button type="button" class="danger" id="sBest">Reset best score</button>
+    <button type="button" class="danger" id="sBest">Reset scores</button>
     </div>
+  </div>
+  <div class="view" id="vTop" hidden>
+    <div class="mhead"><button type="button" class="round" data-view="vMain" aria-label="Back">‹</button><h3>Top scores</h3><button type="button" class="round" data-close aria-label="Close menu">✕</button></div>
+    <ol class="tops" id="topList"></ol>
+    <p class="empty" id="topEmpty">Your 10 best rounds will show up here.</p>
   </div>
   <div class="view howto" id="vHow" hidden>
     <div class="mhead"><button type="button" class="round" data-view="vMain" aria-label="Back">‹</button><h3 style="color:var(--ink)">How to play</h3><button type="button" class="round" data-close aria-label="Close menu">✕</button></div>
@@ -290,11 +314,23 @@ for(const seg of document.querySelectorAll(".seg"))seg.addEventListener("click",
   S[seg.dataset.key]="num"in seg.dataset?+v:"bool"in seg.dataset?v==="true":v;saveS();applyS();
 });
 let best=0;try{best=+localStorage.getItem("nucleus-letters-best")||0}catch(e){}
+let TOP=[];try{TOP=JSON.parse(localStorage.getItem("nucleus-top")||"[]");if(!Array.isArray(TOP))TOP=[]}catch(e){TOP=[]}
 const showBest=()=>{$("best").textContent=best?`Best score: ${best}`:""};showBest();
-$("sBest").addEventListener("click",()=>{best=0;try{localStorage.removeItem("nucleus-letters-best")}catch(e){};showBest();$("sBest").textContent="Best score cleared"});
+function saveTop(r){TOP.push(r);TOP.sort((a,b)=>b.score-a.score||a.t-b.t);TOP=TOP.slice(0,10);try{localStorage.setItem("nucleus-top",JSON.stringify(TOP))}catch(e){}}
+function renderTop(){
+  const fmt=t=>{try{return new Date(t).toLocaleDateString(undefined,{month:"short",day:"numeric"})}catch(e){return""}};
+  $("topList").innerHTML=TOP.map(r=>`<li><span class="w">${esc(r.start)} <i>+ ${esc(r.bonus)} ×${esc(r.mult)}</i></span><span class="s">${esc(r.score)}</span><span class="d">${r.word?`Best word <b>${esc(r.word)}</b> · ${esc(r.wpts)}`:"No words"}${r.t?` · ${esc(fmt(r.t))}`:""}</span></li>`).join("");
+  $("topEmpty").hidden=TOP.length>0;
+}
+let armReset=false;
+$("sBest").addEventListener("click",()=>{
+  if(!armReset){armReset=true;$("sBest").textContent="Tap again to clear all scores";return}
+  armReset=false;best=0;TOP=[];try{localStorage.removeItem("nucleus-letters-best");localStorage.removeItem("nucleus-top")}catch(e){};showBest();renderTop();$("sBest").textContent="Scores cleared";
+});
 applyS();
 
 let DICT=null,WORDS=[],start="",bonus="",mult=1,pool={},letters=new Set(),repeat=false,minLen=3,total=60;
+let POSS=[],maxPts=0,bestW=null,gotMax=false,SPARKS=[];
 let used=new Map(),score=0,left=60,tick=null,running=false,paused=false,P=[],scale=1,lastStart="",tiles=[],cur=[],angle=0;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const count=w=>{const c={};for(const ch of w)c[ch]=(c[ch]||0)+1;return c};
@@ -314,12 +350,14 @@ const curWord=()=>cur.map(i=>tiles[i]).join("");
 })();
 
 /* letter picker */
-function openPicker(){
+function openPicker(keep){
   if(!DICT)return;
   stopClock();running=false;
-  const ks=STARTS.filter(k=>k!==lastStart);start=ks[Math.floor(Math.random()*ks.length)];lastStart=start;bonus="";
+  const prev=keep===true?bonus:"";
+  if(!prev){const ks=STARTS.filter(k=>k!==lastStart);start=ks[Math.floor(Math.random()*ks.length)];lastStart=start}
+  bonus="";
   $("pickWord").textContent=start;
-  $("kb").innerHTML=["qwertyuiop","asdfghjkl","zxcvbnm"].map(row=>`<div>${[...row].map(c=>`<button class="key" data-c="${c}" data-m="${TIER[c]}" ${start.includes(c)?"disabled":""} aria-label="${c} times ${MULT[c]}"><b>${c}</b><small>×${MULT[c]}</small></button>`).join("")}</div>`).join("");
+  $("kb").innerHTML=["qwertyuiop","asdfghjkl","zxcvbnm"].map(row=>`<div>${[...row].map(c=>`<button class="key${c===prev?" was":""}" data-c="${c}" data-m="${TIER[c]}" ${start.includes(c)||c===prev?"disabled":""} ${c===prev?'title="Your last pick"':""} aria-label="${c} times ${MULT[c]}"><b>${c}</b><small>×${MULT[c]}</small></button>`).join("")}</div>`).join("");
   $("begin").disabled=true;$("begin").textContent="Choose a letter";
   if(!$("home").classList.contains("zoom"))$("home").hidden=true;$("end").hidden=true;$("pick").hidden=false;
 }
@@ -389,7 +427,7 @@ function step(t){
   if(!$("home").hidden&&!$("home").classList.contains("zoom"))homeStep(dt);
   fit(tc,tx);
   if(S.anim){const words=P.filter(p=>!p.core);for(const p of words){if(p.sx===undefined){p.sx=p.x;p.sy=p.y}p.sx+=(p.x-p.sx)*.2;p.sy+=(p.y-p.sy)*.2;p.hist.push([p.sx,p.sy])}
-    trails(tx,tc.clientWidth,tc.clientHeight,words,scale,Math.round(12+50*shown),.1+.3*shown,2.2+3*shown)}
+    trails(tx,tc.clientWidth,tc.clientHeight,words,scale,Math.round(12+50*shown),.1+.3*shown,2.2+3*shown);drawSparks(dt,tc.clientWidth,tc.clientHeight)}
   else tx.clearRect(0,0,tc.clientWidth,tc.clientHeight);
   requestAnimationFrame(step);
 }
@@ -399,8 +437,8 @@ function addCore(){
   el.innerHTML=`<span class="w">${esc(start)}</span><span class="b"><i>${esc(bonus)}</i>×${mult}</span>`;
   const d=Math.max(112,start.length*10.5+30);el.style.width=el.style.height=d+"px";addItem(el,d,d,true);
 }
-function addWord(w,isBonus){
-  const el=document.createElement("div");el.className="wd"+(isBonus?" bon":"");
+function addWord(w,isBonus,isMax){
+  const el=document.createElement("div");el.className="wd"+(isBonus?" bon":"")+(isMax?" top":"");
   el.style.fontSize=Math.min(28,13+w.length*1.5)+"px";
   el.textContent=w;if(isBonus){const s=document.createElement("sup");s.textContent="×"+mult;el.appendChild(s)}
   layer.appendChild(el);const r=el.getBoundingClientRect();el.remove();
@@ -432,6 +470,22 @@ document.addEventListener("keydown",e=>{
   }
 });
 
+/* celebration for the highest-scoring word possible this round */
+function celebrate(){
+  say(`<b class="bn">Best possible word!</b>`);
+  const b=document.createElement("div");b.className="boom";b.textContent="Best possible word!";stage.appendChild(b);setTimeout(()=>b.remove(),2500);
+  const core=P.find(p=>p.core);if(core){core.el.classList.remove("flash");void core.el.offsetWidth;core.el.classList.add("flash")}
+  if(!S.anim||matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+  for(let i=0;i<90;i++){const a=Math.random()*Math.PI*2,v=120+Math.random()*320;SPARKS.push({x:0,y:0,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1,dec:.55+Math.random()*.5,sz:1.5+Math.random()*2.5,gold:Math.random()<.7})}
+}
+function drawSparks(dt,W,H){
+  if(!SPARKS.length)return;
+  for(const s of SPARKS){s.x+=s.vx*dt;s.y+=s.vy*dt;s.vx*=.96;s.vy=s.vy*.96+60*dt;s.life-=s.dec*dt}
+  SPARKS=SPARKS.filter(s=>s.life>0);
+  for(const s of SPARKS){tx.globalAlpha=Math.max(0,s.life);tx.fillStyle=s.gold?colBon:colInk;tx.beginPath();tx.arc(W/2+s.x,H/2+s.y,s.sz,0,Math.PI*2);tx.fill()}
+  tx.globalAlpha=1;
+}
+
 /* game */
 function say(h){note.innerHTML=h}
 function reject(m){say(m);form.classList.remove("shake");void form.offsetWidth;form.classList.add("shake")}
@@ -443,8 +497,11 @@ function submit(){
   if(used.has(w))return reject(`<b>${esc(w)}</b> is already in the nucleus`);
   if(!DICT.has(w))return reject(`<b>${esc(w)}</b> isn't in the word list`);
   const isB=w.includes(bonus),p=ptsFor(w);used.set(w,p);score+=p;$("score").textContent=score;
-  addWord(w,isB);bumpHeat();
-  say(isB?`<b class="bn">+${p}</b> ${esc(w)} <span class="bn">· ${lenPts(w.length)} × ${mult} bonus</span>`:`<b>+${p}</b> ${esc(w)}`);
+  if(!bestW||p>bestW.p||p===bestW.p&&w.length>bestW.w.length)bestW={w,p};
+  const isMax=p===maxPts&&maxPts>0;
+  addWord(w,isB,isMax);bumpHeat();
+  if(isMax){gotMax=true;celebrate()}
+  else say(isB?`<b class="bn">+${p}</b> ${esc(w)} <span class="bn">· ${lenPts(w.length)} × ${mult} bonus</span>`:`<b>+${p}</b> ${esc(w)}`);
 }
 function setTime(){$("time").textContent=left;$("time").classList.toggle("low",left<=10);$("bar").style.transform=`scaleX(${left/total})`}
 function stopClock(){clearInterval(tick);tick=null}
@@ -453,6 +510,7 @@ function begin(){
   repeat=false;minLen=3;total=60;
   pool=count(start);pool[bonus]=(pool[bonus]||0)+1;letters=new Set([...start,bonus]);
   tiles=repeat?[...letters]:[...start,bonus];order=tiles.map((_,i)=>i);cur=[];
+  POSS=WORDS.filter(w=>w.length>=minLen&&w!==start&&fits(w));maxPts=POSS.reduce((m,w)=>Math.max(m,ptsFor(w)),0);bestW=null;gotMax=false;
   used=new Map();score=0;left=total;$("score").textContent=0;heat=0;recent=[];
   for(const p of P)p.el.remove();P=[];scale=1;tx.clearRect(0,0,tc.width,tc.height);addCore();
   $("pick").hidden=true;$("end").hidden=true;say(`Bonus letter <b class="bn">${esc(bonus)}</b> multiplies any word that uses it by ${mult}`);setTime();renderTiles();
@@ -462,7 +520,9 @@ function begin(){
 function end(){
   running=false;typed.classList.add("off");$("add").disabled=true;$("reset").disabled=true;cur=[];renderTiles();
   if(score>best){best=score;try{localStorage.setItem("nucleus-letters-best",best)}catch(e){};showBest()}
-  const all=WORDS.filter(w=>w.length>=minLen&&w!==start&&fits(w));
+  if(score>0)saveTop({score,start,bonus,mult,word:bestW?bestW.w:"",wpts:bestW?bestW.p:0,t:Date.now()});
+  const all=POSS;
+  $("endBest").textContent=gotMax?"You found the best possible word!":bestW?`Your best word: ${bestW.w} (${bestW.p})`:"";
   $("endWord").textContent=`${start} + ${bonus}`;$("endScore").textContent=score;
   $("endSub").textContent=`${used.size} of ${all.length} possible words · best ${best}`;
   const miss=all.filter(w=>!used.has(w)).sort((a,b)=>ptsFor(b)-ptsFor(a)||a.localeCompare(b)).slice(0,10);
@@ -526,7 +586,7 @@ function showView(id){for(const v of document.querySelectorAll(".view"))v.hidden
 function openMenu(){
   menuOpen=true;if(running)paused=true;
   $("mResume").parentElement.hidden=!running;$("mHome").parentElement.hidden=!$("home").hidden;$("mResumeSub").textContent=running?`${left}s left`:"";
-  $("sBest").textContent="Reset best score";showView("vMain");
+  armReset=false;$("sBest").textContent="Reset scores";renderTop();showView("vMain");
   $("menu").classList.add("on");$("scrim").classList.add("on");$("menu").setAttribute("aria-hidden","false");$("menuBtn").setAttribute("aria-expanded","true");
   $("menu").querySelector("[data-close]").focus();
 }
@@ -555,7 +615,8 @@ $("go").addEventListener("click",()=>{
   setTimeout(()=>{openPicker();const pk=$("pick");pk.classList.remove("rise");void pk.offsetWidth;pk.classList.add("rise")},560);
   setTimeout(()=>{home.hidden=true;home.classList.remove("zoom");$("go").disabled=false},950);
 });
-$("again").addEventListener("click",openPicker);
+$("again").addEventListener("click",()=>openPicker());
+$("retry").addEventListener("click",()=>openPicker(true));
 $("begin").addEventListener("click",()=>{if(bonus)begin()});
 $("reset").addEventListener("click",()=>{if(start&&bonus&&running)begin()});
 setTime();
