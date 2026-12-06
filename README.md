@@ -35,6 +35,10 @@ Every pair hides at least one 8-letter word that uses all eight letters: the **C
 
 Add words quickly and the background warms up, your words orbit the nucleus faster and their trails grow longer. Pause and it cools back down. Animations can be turned off in the menu.
 
+## Sound
+
+Ambient music and sound effects are generated live in the browser with the Web Audio API, so there are no audio files. Music and sound effects can each be turned off in the menu. On iPhone, sound starts after your first tap and follows the ring/silent switch.
+
 ## Files
 
 - `index.html`: the whole game (HTML, CSS and JavaScript in one file)

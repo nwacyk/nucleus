@@ -315,6 +315,8 @@ button{font:inherit;cursor:pointer;color:inherit}
     <div class="msets">
     <div class="set"><h4>Theme</h4><div class="swatches" id="sPal"></div></div>
     <div class="set"><h4>Appearance</h4><div class="seg" data-key="mode"><button data-v="system">System</button><button data-v="light">Light</button><button data-v="dark">Dark</button></div></div>
+    <div class="set"><h4>Sound effects</h4><div class="seg" data-key="sound" data-bool><button data-v="true">On</button><button data-v="false">Off</button></div></div>
+    <div class="set"><h4>Music</h4><div class="seg" data-key="music" data-bool><button data-v="true">On</button><button data-v="false">Off</button></div><p>Ambient music starts with your first tap. On iPhone, sound follows the ring/silent switch.</p></div>
     <div class="set"><h4>Animations</h4><div class="seg" data-key="anim" data-bool><button data-v="true">On</button><button data-v="false">Off</button></div><p>Off turns off the streak colour shift, the orbiting words and their trails completely.</p></div>
     <button type="button" class="danger" id="sBest">Reset scores</button>
     </div>
@@ -343,7 +345,7 @@ const $=id=>document.getElementById(id);
 const layer=$("layer"),stage=$("stage"),typed=$("word"),note=$("note"),form=$("form"),tilesEl=$("tiles"),root=document.documentElement;
 
 /* settings */
-const DEF={pal:"ocean",mode:"system",anim:true,ladder:5,ladBonus:false};
+const DEF={pal:"ocean",mode:"system",anim:true,ladder:5,ladBonus:false,sound:true,music:true};
 let S={...DEF};try{const o=JSON.parse(localStorage.getItem("nucleus-settings")||"{}");for(const k in DEF)if(k in o)S[k]=o[k]}catch(e){}
 if(S.pal==="slate")S.pal="ocean";
 const saveS=()=>{try{localStorage.setItem("nucleus-settings",JSON.stringify(S))}catch(e){}};
@@ -374,6 +376,82 @@ $("sBest").addEventListener("click",()=>{
   armReset=false;best=0;TOP=[];try{localStorage.removeItem("nucleus-letters-best");localStorage.removeItem("nucleus-top")}catch(e){};showBest();renderTop();$("sBest").textContent="Scores cleared";
 });
 applyS();
+/* sound: everything is synthesised live with Web Audio, so there are no files to load */
+const SND=(()=>{
+  let ctx=null,master,sfx,mus,padF,wet,musicOn=false,chordT=null,bellT=null,ci=0;
+  const mtof=m=>440*2**((m-69)/12);
+  // slow, floating progression (D lydian / ambient): Dmaj9, Bm11, Gmaj7#11, Aadd9 (sus)
+  const CH=[[50,57,62,64,66,69],[47,54,59,61,62,66],[43,50,55,59,61,66],[45,52,57,59,64,66]];
+  const PENTA=[62,64,66,69,71,74,76,78,81,83];
+  function verb(){const len=ctx.sampleRate*3.4,b=ctx.createBuffer(2,len,ctx.sampleRate);
+    for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6)}
+    const v=ctx.createConvolver();v.buffer=b;return v}
+  function init(){
+    if(ctx)return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+    try{ctx=new AC()}catch(e){ctx=null;return}
+    const comp=ctx.createDynamicsCompressor();comp.threshold.value=-14;comp.knee.value=10;comp.ratio.value=4;comp.attack.value=.004;comp.release.value=.25;comp.connect(ctx.destination);
+    master=ctx.createGain();master.gain.value=.9;master.connect(comp);
+    const rv=verb();wet=ctx.createGain();wet.gain.value=.55;rv.connect(wet);wet.connect(master);
+    sfx=ctx.createGain();sfx.gain.value=2.2;sfx.connect(master);const sfxSend=ctx.createGain();sfxSend.gain.value=.35;sfx.connect(sfxSend);sfxSend.connect(rv);
+    mus=ctx.createGain();mus.gain.value=0;const musDry=ctx.createGain();musDry.gain.value=.45;mus.connect(musDry);musDry.connect(master);mus.connect(rv);
+    padF=ctx.createBiquadFilter();padF.type="lowpass";padF.frequency.value=900;padF.Q.value=.6;padF.connect(mus);
+    const lfo=ctx.createOscillator(),lg=ctx.createGain();lfo.frequency.value=.06;lg.gain.value=260;lfo.connect(lg);lg.connect(padF.frequency);lfo.start();
+    document.addEventListener("visibilitychange",()=>{if(!ctx)return;if(document.hidden)ctx.suspend();else ctx.resume()});
+  }
+  function unlock(){init();if(ctx&&ctx.state!=="running")ctx.resume().catch(()=>{});if(S.music&&!musicOn)startMusic()}
+  const ok=()=>ctx&&ctx.state==="running";
+  function env(g,t,a,peak,d){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d)}
+  function tone(f,{type="sine",t=0,a=.005,d=.4,v=.2,bus=sfx,glide=0}={}){
+    if(!ok())return;const now=ctx.currentTime+t,o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(f,now);
+    if(glide)o.frequency.exponentialRampToValueAtTime(Math.max(20,f*glide),now+a+d);
+    env(g,now,a,v,d);o.connect(g);g.connect(bus);o.start(now);o.stop(now+a+d+.05)}
+  function noise({t=0,d=.6,v=.2,f0=400,f1=4000,q=1.2,type="bandpass"}={}){
+    if(!ok())return;const now=ctx.currentTime+t,len=Math.ceil(ctx.sampleRate*(d+.1)),b=ctx.createBuffer(1,len,ctx.sampleRate),ch=b.getChannelData(0);
+    for(let i=0;i<len;i++)ch[i]=Math.random()*2-1;
+    const s=ctx.createBufferSource();s.buffer=b;const f=ctx.createBiquadFilter();f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f0,now);f.frequency.exponentialRampToValueAtTime(f1,now+d);
+    const g=ctx.createGain();g.gain.setValueAtTime(0,now);g.gain.linearRampToValueAtTime(v,now+d*.35);g.gain.exponentialRampToValueAtTime(.0001,now+d);
+    s.connect(f);f.connect(g);g.connect(sfx);s.start(now);s.stop(now+d+.1)}
+  // ---- music
+  function pad(notes,dur){
+    const now=ctx.currentTime,g=ctx.createGain();g.gain.setValueAtTime(0,now);g.gain.linearRampToValueAtTime(1,now+4);g.gain.setValueAtTime(1,now+dur);g.gain.linearRampToValueAtTime(0,now+dur+5);g.connect(padF);
+    for(const n of notes)for(const dt of [-6,6]){const o=ctx.createOscillator(),og=ctx.createGain();o.type=n<55?"triangle":"sine";o.frequency.value=mtof(n);o.detune.value=dt+(Math.random()*4-2);
+      og.gain.value=.22/notes.length*(n<55?1.3:1);o.connect(og);og.connect(g);o.start(now);o.stop(now+dur+5.2)}
+  }
+  function bell(){
+    if(!musicOn||!ok())return;const n=PENTA[Math.floor(Math.random()*PENTA.length)],now=ctx.currentTime;
+    for(const [m,v] of [[1,.12],[2.01,.03],[3.98,.01]]){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=mtof(n)*m;env(g,now,.01,v,3.8);o.connect(g);g.connect(mus);o.start(now);o.stop(now+4)}
+    bellT=setTimeout(bell,1800+Math.random()*3800);
+  }
+  function chord(){if(!musicOn)return;if(ok())pad(CH[ci%CH.length],9);ci++;chordT=setTimeout(chord,10000)}
+  function startMusic(){if(!ctx||musicOn)return;musicOn=true;mus.gain.cancelScheduledValues(ctx.currentTime);mus.gain.setTargetAtTime(.9,ctx.currentTime,1.5);chord();bellT=setTimeout(bell,2500)}
+  function stopMusic(){musicOn=false;clearTimeout(chordT);clearTimeout(bellT);if(ctx){mus.gain.cancelScheduledValues(ctx.currentTime);mus.gain.setTargetAtTime(0,ctx.currentTime,.6)}}
+  function setMusic(on){if(on){unlock();startMusic()}else stopMusic()}
+  function heatTo(h){if(ctx)padF.frequency.setTargetAtTime(900+h*2200,ctx.currentTime,.6)}
+  // ---- effects
+  const on=()=>S.sound&&ok();
+  const P5=[0,2,4,7,9,12,14,16,19,21,24,26,28];
+  return{unlock,setMusic,heatTo,
+    tap(){if(on())tone(880+Math.random()*60,{d:.06,v:.05,glide:.8})},
+    del(){if(on())tone(520,{d:.07,v:.045,glide:.75})},
+    shuffle(){if(!on())return;for(let i=0;i<4;i++)tone(700+i*90,{t:i*.03,d:.05,v:.03})},
+    word(pts,streak,bonus){if(!on())return;const base=74+P5[Math.min(P5.length-1,Math.floor(Math.log2(pts+1)*2)+Math.min(4,streak))]-12;
+      tone(mtof(base),{d:.9,v:.14});tone(mtof(base+7),{t:.05,d:.8,v:.06});tone(mtof(base+12),{t:.09,d:1.2,v:.04,type:"triangle"});
+      if(bonus){tone(mtof(base+19),{t:.12,d:1.4,v:.05});tone(mtof(base+24),{t:.18,d:1.6,v:.035})}},
+    reject(){if(!on())return;tone(170,{d:.18,v:.12,glide:.6,type:"triangle"});noise({d:.15,v:.05,f0:300,f1:120,type:"lowpass"})},
+    best(){if(!on())return;[0,4,7,12,16,19,24].forEach((s,i)=>tone(mtof(74+s),{t:i*.06,d:1.2,v:.09}));noise({d:1.2,v:.06,f0:2000,f1:9000,q:.7,type:"highpass"})},
+    catalyst(){if(!on())return;noise({d:1.4,v:.22,f0:200,f1:6000,q:.9});tone(mtof(38),{d:2.2,v:.25,glide:.5});
+      [0,7,12,16,19,24,28,31].forEach((s,i)=>tone(mtof(62+s),{t:.25+i*.05,d:1.8,v:.08}))},
+    clear(){if(!on())return;noise({d:.9,v:.18,f0:3000,f1:300,q:.8});tone(mtof(45),{d:1.2,v:.22,glide:.4});[0,7,12,16].forEach((s,i)=>tone(mtof(69+s),{t:.15+i*.08,d:1.5,v:.07}))},
+    start(){if(!on())return;noise({d:.9,v:.08,f0:300,f1:3000,q:.6});tone(mtof(62),{t:.1,a:.3,d:1.2,v:.07})},
+    zoom(){if(!on())return;noise({d:.85,v:.14,f0:250,f1:5000,q:.7});tone(mtof(50),{a:.4,d:1,v:.08,glide:2})},
+    tick(n){if(on())tone(n<=3?1320:990,{d:.05,v:n<=3?.07:.04})},
+    end(){if(!on())return;[0,-5,-8,-12].forEach((s,i)=>tone(mtof(74+s),{t:i*.12,d:1.6,v:.08}))},
+    pick(){if(on())tone(1180,{d:.08,v:.05})}
+  };
+})();
+document.addEventListener("pointerdown",()=>SND.unlock(),true);
+document.addEventListener("keydown",()=>SND.unlock(),true);
+for(const b of document.querySelectorAll('[data-key="music"] button'))b.addEventListener("click",()=>setTimeout(()=>SND.setMusic(S.music)));
 
 let DICT=null,WORDS=[],start="",bonus="",mult=1,pool={},letters=new Set(),repeat=false,minLen=3,total=60;
 let POSS=[],maxPts=0,bestW=null,gotMax=false,SPARKS=[],gameMode="classic",lad=null,pairEl=null,MASKW=null;
@@ -409,7 +487,7 @@ function openPicker(keep){
   if(!$("home").classList.contains("zoom"))$("home").hidden=true;$("end").hidden=true;$("modes").hidden=true;$("pick").hidden=false;
 }
 $("kb").addEventListener("click",e=>{
-  const k=e.target.closest(".key");if(!k||k.disabled)return;
+  const k=e.target.closest(".key");if(!k||k.disabled)return;SND.pick();
   for(const x of $("kb").querySelectorAll(".key"))x.classList.toggle("on",x===k);
   bonus=k.dataset.c;mult=MULT[bonus];$("begin").disabled=false;$("begin").textContent=`Start with ${bonus.toUpperCase()} · ×${mult}`;
 });
@@ -453,7 +531,7 @@ function extent(){let m=60;for(const p of P)m=Math.max(m,Math.hypot(p.x,p.y)+Mat
 function step(t){
   const dt=Math.min(.1,(t-prevT)/1000);prevT=t;
   if(t-lastWord>2500)heat*=Math.exp(-dt/8);
-  shown+=(heat-shown)*Math.min(1,dt/1);root.style.setProperty("--heat",S.anim?(shown*.85).toFixed(4):0);
+  shown+=(heat-shown)*Math.min(1,dt/1);root.style.setProperty("--heat",S.anim?(shown*.85).toFixed(4):0);if(frame%10===0)SND.heatTo(running?shown:0);
   const ar=Math.max(.9,Math.min(1.12,stage.clientWidth/Math.max(1,stage.clientHeight)));
   surge*=Math.exp(-dt/1.4);
   const w=S.anim&&!matchMedia("(prefers-reduced-motion:reduce)").matches?(.05+shown*1.1+surge*5)*dt:0,cs=Math.cos(w),sn=Math.sin(w);
@@ -513,10 +591,10 @@ function renderTiles(){
   typed.textContent=curWord();
 }
 let order=[];
-function press(i){if(!running||cur.length>=20)return;if(!repeat&&cur.includes(i))return;cur.push(i);renderTiles()}
+function press(i){if(!running||cur.length>=20)return;if(!repeat&&cur.includes(i))return;cur.push(i);SND.tap();renderTiles()}
 tilesEl.addEventListener("click",e=>{const t=e.target.closest(".tile");if(t)press(+t.dataset.i)});
-$("del").addEventListener("click",()=>{if(running){cur.pop();renderTiles()}});
-$("shuffle").addEventListener("click",()=>{if(!running)return;order=order.map(v=>[Math.random(),v]).sort((a,b)=>a[0]-b[0]).map(v=>v[1]);renderTiles()});
+$("del").addEventListener("click",()=>{if(running){cur.pop();SND.del();renderTiles()}});
+$("shuffle").addEventListener("click",()=>{if(!running)return;SND.shuffle();order=order.map(v=>[Math.random(),v]).sort((a,b)=>a[0]-b[0]).map(v=>v[1]);renderTiles()});
 $("add").addEventListener("click",submit);
 document.addEventListener("keydown",e=>{
   if(e.key==="Escape"&&menuOpen)return closeMenu();
@@ -532,6 +610,7 @@ document.addEventListener("keydown",e=>{
 
 /* celebration for the highest-scoring word possible this round */
 function celebrate(){
+  SND.best();
   say(`<b class="bn">Best possible word!</b>`);
   const b=document.createElement("div");b.className="boom";b.textContent="Best possible word!";stage.appendChild(b);setTimeout(()=>b.remove(),2500);
   const core=P.find(p=>p.core);if(core){core.el.classList.remove("flash");void core.el.offsetWidth;core.el.classList.add("flash")}
@@ -617,6 +696,7 @@ function ladderGo(){
   renderTiles();levelGo();
 }
 function levelGo(){
+  SND.start();
   const L=lad.list[lad.i];
   say(`<b>${esc(lad.base)}</b> + <b>${esc(L.p)}</b>${bonus?` + <b class="bn">${esc(bonus)} ×${mult}</b>`:""} · reach <b>${lad.target}</b>`);
   running=true;paused=false;typed.classList.remove("off");$("add").disabled=false;$("reset").disabled=false;
@@ -631,6 +711,7 @@ function explode(){
   setTimeout(()=>{for(const p of P)if(p.boom)p.el.remove();P=P.filter(p=>!p.boom)},1000);
 }
 function levelClear(){
+  SND.clear();
   running=false;stopClock();typed.classList.add("off");$("add").disabled=true;cur=[];renderTiles();
   lad.total+=score;const last=lad.i+1>=lad.n;
   setTimeout(()=>boomText(last?"Catalyst complete!":`Level ${lad.i+1} cleared!`),surge>.3?1200:0);say(`<b class="bn">Level ${lad.i+1} cleared</b> with ${score} points`);
@@ -648,6 +729,7 @@ function showMissedCat(words,ms){
   stage.appendChild(c);setTimeout(()=>{c.classList.add("out");setTimeout(()=>c.remove(),400)},ms);
 }
 function ladderEnd(won){
+  if(!won)SND.end();
   running=false;stopClock();typed.classList.add("off");$("add").disabled=true;$("reset").disabled=true;cur=[];renderTiles();
   if(!won)lad.total+=score;
   const cleared=won?lad.n:lad.i,n=lad.n,key=n+(lad.bonus?"b":"");
@@ -666,6 +748,7 @@ function ladderEnd(won){
 /* the Catalyst: an 8-letter word that uses every letter of the pair */
 function isCatalyst(w){return gameMode==="ladder"&&w.length===8&&maskOf(w)===maskOf(lad.base+lad.list[lad.i].p)}
 function catalystSurge(){
+  SND.catalyst();
   boomText("Catalyst!",true);say(`<b class="bn">Catalyst!</b>`);
   heat=1;shown=Math.max(shown,.95);recent=[];lastWord=performance.now();
   const pe=P.find(p=>p.core);if(pe){pe.el.classList.remove("flash");void pe.el.offsetWidth;pe.el.classList.add("flash")}
@@ -678,7 +761,7 @@ function catalystSurge(){
 
 /* game */
 function say(h){note.innerHTML=h}
-function reject(m){say(m);form.classList.remove("shake");void form.offsetWidth;form.classList.add("shake")}
+function reject(m){SND.reject();say(m);form.classList.remove("shake");void form.offsetWidth;form.classList.add("shake")}
 function submit(){
   if(!running)return;const w=curWord();cur=[];renderTiles();
   if(!w)return;
@@ -690,7 +773,7 @@ function submit(){
   const isB=!!bonus&&w.includes(bonus),p=ptsFor(w);used.set(w,p);score+=p;$("score").textContent=score;
   if(!bestW||p>bestW.p||p===bestW.p&&w.length>bestW.w.length)bestW={w,p};
   const isMax=p===maxPts&&maxPts>0,isCat=isCatalyst(w);
-  addWord(w,isB,isMax,isCat);bumpHeat();
+  addWord(w,isB,isMax,isCat);bumpHeat();if(!isMax&&!isCat)SND.word(p,recent.length-1,isB);
   if(isCat)catalystSurge();
   if(gameMode==="ladder"){$("score").textContent=`${score}/${lad.target}`;if(score>=lad.target){levelClear();return}}
   if(isMax){gotMax=true;if(!isCat)celebrate()}
@@ -698,8 +781,9 @@ function submit(){
 }
 function setTime(){$("time").textContent=left;$("time").classList.toggle("low",left<=10);$("bar").style.transform=`scaleX(${left/total})`}
 function stopClock(){clearInterval(tick);tick=null}
-function runClock(){stopClock();tick=setInterval(()=>{if(paused)return;left--;setTime();if(left<=0){stopClock();end()}},1000)}
+function runClock(){stopClock();tick=setInterval(()=>{if(paused)return;left--;setTime();if(left>0&&left<=5)SND.tick(left);if(left<=0){stopClock();end()}},1000)}
 function begin(){
+  SND.start();
   gameMode="classic";pairEl=null;$("scoreLbl").textContent="Score";
   repeat=false;minLen=3;total=60;
   pool=count(start);pool[bonus]=(pool[bonus]||0)+1;letters=new Set([...start,bonus]);
@@ -712,6 +796,7 @@ function begin(){
   runClock();
 }
 function end(){
+  SND.end();
   if(gameMode==="ladder")return ladderEnd(false);
   $("again").textContent="Play again";$("retry").hidden=false;$("missLbl").textContent="Big ones you missed";
   running=false;typed.classList.add("off");$("add").disabled=true;$("reset").disabled=true;cur=[];renderTiles();
@@ -809,6 +894,7 @@ $("toHome").addEventListener("click",goHome);
 $("pickBack").addEventListener("click",goHome);
 
 $("go").addEventListener("click",()=>{
+  SND.unlock();SND.zoom();
   if(!DICT)return;const home=$("home");
   if(matchMedia("(prefers-reduced-motion:reduce)").matches){openModes();return}
   $("go").disabled=true;home.classList.add("zoom");
