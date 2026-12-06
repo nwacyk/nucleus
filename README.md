@@ -1,8 +1,8 @@
 # Nucleus
 
-A word game with two modes, Classic and Catalyst.
+A word game with two modes, Nucleus and Catalyst.
 
-In **Classic** you get one long starting word and pick a bonus letter that isn't in it, then have 60 seconds to build as many words as you can from those letters. Each letter can be used only as many times as it appears, plus the bonus letter once.
+In **Nucleus** mode you get one long starting word and pick a bonus letter that isn't in it, then have 60 seconds to build as many words as you can from those letters. Each letter can be used only as many times as it appears, plus the bonus letter once.
 
 **Play:** open `index.html` in a browser, or visit the GitHub Pages site for this repo.
 
