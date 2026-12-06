@@ -1,6 +1,6 @@
 # Nucleus
 
-A 60-second word game. You get one long starting word and pick a bonus letter that isn't in it, then build as many words as you can from its letters. Each letter can be used only as many times as it appears, plus the bonus letter once.
+A word game with two modes. In Classic you get 60 seconds, one long starting word and pick a bonus letter that isn't in it, then build as many words as you can from its letters. Each letter can be used only as many times as it appears, plus the bonus letter once.
 
 **Play:** open `index.html` in a browser, or visit the GitHub Pages site for this repo.
 
@@ -22,6 +22,12 @@ Words that use the bonus letter are multiplied (half points round up):
 | Q | ×12 |
 
 Rare letters carry big multipliers because few words use them, so picking one is a gamble.
+
+## Catalyst mode
+
+Pick Catalyst on the mode screen and choose 5 or 10 levels. You keep one everyday 4-letter word for the whole run, and each level pairs it with a new 4-letter word that shares none of its letters. Build words from those 8 letters (each letter once per word) and reach the level's target score within 45 seconds to move on. Targets rise as you climb.
+
+Every pair hides at least one 8-letter word that uses all eight letters: the **Catalyst**. Finding it sets off a surge of energy. If you clear a level without it, the Catalyst you missed is shown before the next level.
 
 ## Streaks
 
